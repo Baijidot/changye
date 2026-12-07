@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>长夜</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305080d'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23cfe4ff'/%3E%3Cpath d='M16 3v8' stroke='%237fd0ff' stroke-width='2'/%3E%3C/svg%3E">
 <style>
@@ -696,9 +696,10 @@ body.cy-explore { --bar: 0px; }
   color: var(--accent);
 }
 .cy-starmap .cy-panel-inner,
-.cy-codex .cy-panel-inner {
+.cy-codex .cy-panel-inner,
+.cy-knowlist .cy-panel-inner {
   width: min(38rem, 84vw);
-  max-height: 78vh;
+  max-height: 92vh;
   overflow: auto;
 }
 .cy-codex-row {
@@ -807,6 +808,279 @@ body.cy-explore { --bar: 0px; }
   font-size: 0.8rem;
   line-height: 1.75;
   color: var(--faint);
+}
+
+/* ================= 抖音 AI Tab：卡片（横屏）与竖屏全屏 ================= */
+
+/* 根字号跟着视口走：卡片 320×180 → 9px、1280×720 → 16px；竖屏 390 宽 → 16px */
+html { font-size: 16px; }
+@media (orientation: landscape) {
+  html { font-size: clamp(9px, min(2.5vw, 4.45vh), 16px); }
+}
+@media (orientation: portrait) {
+  html { font-size: clamp(13px, 4.1vw, 18px); }
+}
+
+html, body { overscroll-behavior: none; }
+#ui {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 触摸层：整层不拦截指针，只有摇杆与按钮接收事件 */
+.cy-touch { pointer-events: none; }
+.cy-tpad { display: none; }
+.cy-tpad.cy-on { display: block; }
+.cy-stick,
+.cy-tbtn {
+  pointer-events: auto;
+  touch-action: none;
+}
+.cy-stick {
+  position: absolute;
+  left: max(0.5rem, 8px);
+  bottom: max(0.5rem, 8px);
+  width: clamp(72px, 20vh, 132px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--faint);
+  background: rgba(8, 12, 18, 0.28);
+}
+.cy-stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 38%;
+  height: 38%;
+  margin: -19% 0 0 -19%;
+  border-radius: 50%;
+  background: rgba(233, 238, 243, 0.5);
+}
+.cy-tbtns {
+  position: absolute;
+  right: max(0.5rem, 8px);
+  bottom: max(0.5rem, 8px);
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0.35rem;
+}
+.cy-tbtn {
+  appearance: none;
+  min-width: clamp(40px, 11vh, 64px);
+  min-height: clamp(40px, 11vh, 64px);
+  padding: 0 0.4rem;
+  border: 1px solid var(--faint);
+  border-radius: 0.4rem;
+  background: rgba(8, 12, 18, 0.34);
+  color: var(--ink);
+  font: inherit;
+  font-size: max(0.8rem, 10px);
+  letter-spacing: 0.06em;
+}
+.cy-tbtn.cy-on { border-color: var(--accent); color: var(--accent); }
+.cy-tbtn.cy-off { opacity: 0.38; }
+.cy-tmenu {
+  position: absolute;
+  left: max(0.5rem, 8px);
+  top: max(0.4rem, 6px);
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 18px;
+  letter-spacing: 0;
+}
+
+/* 面板：内部滚动、返回键提到标题下面（不用滚到底才能关） */
+.cy-panel-inner {
+  display: flex;
+  flex-direction: column;
+  max-height: 92vh;
+  overflow: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+.cy-panel-inner > * { flex: 0 0 auto; }
+.cy-panel-title { order: -2; }
+.cy-panel-foot { order: -1; margin: 0 0 1.2rem; }
+
+#fatal { font-size: 14px; }
+.fatal-box h1 { font-size: max(1.6rem, 16px); }
+.fatal-box p { font-size: max(1rem, 11px); }
+.fatal-box pre { font-size: max(0.8rem, 10px); }
+
+/* ---------- 卡片：16:9 小窗 ---------- */
+@media (orientation: landscape) {
+  /* 宿主的「全屏」按钮占住右上角 90×60：面板、章节卡、提示都让出这一条 */
+  .cy-panel,
+  .cy-card { padding-right: 90px; }
+
+  /* HUD 收到左上角（菜单键右侧），底部让给摇杆与按钮 */
+  .cy-hud-left { left: 60px; top: 6px; right: auto; bottom: auto; min-width: 0; }
+  .cy-hud-right { left: 60px; top: 22px; right: auto; bottom: auto; min-width: 0; max-width: 190px; text-align: left; }
+  .cy-hud-mode,
+  .cy-hud-speed,
+  .cy-hud-hint { display: none; }
+  .cy-hud-prompt,
+  .cy-hud-flash {
+    left: 60px;
+    transform: none;
+    text-align: left;
+    white-space: normal;
+  }
+  .cy-hud-prompt { top: 40px; bottom: auto; }
+  .cy-hud-flash { top: 58px; bottom: auto; }
+  .cy-hud-era { font-size: max(1.05rem, 11px); letter-spacing: 0.16em; }
+  .cy-hud-target,
+  .cy-hud-dist {
+    display: inline-block;
+    max-width: 120px;
+    margin: 0 0.6rem 0 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+    font-size: max(0.78rem, 10px);
+    letter-spacing: 0.06em;
+  }
+  .cy-hud-prompt,
+  .cy-hud-flash { font-size: max(0.95rem, 10px); letter-spacing: 0.08em; }
+
+  .cy-caption { left: 60px; top: 6px; }
+  .cy-caption-ch { font-size: max(0.68rem, 9px); letter-spacing: 0.24em; }
+  .cy-caption-text { font-size: max(0.86rem, 10px); letter-spacing: 0.06em; }
+  .cy-sub { width: min(52rem, 70vw); }
+  .cy-sub-text { font-size: max(1.05rem, 11px); line-height: 1.5; }
+  .cy-sub-who { font-size: max(0.72rem, 9px); }
+
+  /* 发现提示：只留眉标与标题。剧情时放在左上角标注下面；探索时与知识卡共用底部中间的槽位（由界面层保证互斥） */
+  .cy-toast { padding-top: 48px; gap: 0.1rem; }
+  .cy-toast-text { display: none; }
+  body.cy-explore .cy-toast {
+    justify-content: flex-end;
+    padding: 0 108px 8px 88px;
+  }
+  .cy-toast-kind { font-size: max(0.72rem, 9px); letter-spacing: 0.22em; }
+  .cy-toast-title { font-size: max(1.7rem, 14px); letter-spacing: 0.18em; text-indent: 0.18em; }
+
+  /* 知识卡：底部中间（摇杆与按钮之间），只留名称、两条数据、两行解说 */
+  .cy-know {
+    justify-content: center;
+    align-items: flex-end;
+    padding: 0 108px 8px 88px;
+  }
+  .cy-know-inner { width: auto; padding-left: 0.6rem; }
+  .cy-know-kind { font-size: max(0.7rem, 9px); letter-spacing: 0.18em; }
+  .cy-know-name { margin: 0.15rem 0 0.25rem; font-size: max(1.6rem, 13px); letter-spacing: 0.18em; }
+  .cy-know-fact { gap: 0.5rem; font-size: max(0.82rem, 9.5px); line-height: 1.4; }
+  .cy-know-k { min-width: 4.2em; }
+  .cy-know-fact:nth-child(n + 3) { display: none; }
+  .cy-know-text {
+    margin: 0.25rem 0 0;
+    font-size: max(0.86rem, 9.5px);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .cy-know-tie,
+  .cy-know-foot { display: none; }
+
+  /* 面板与菜单：字压到可读下限，菜单改两列 */
+  .cy-btn { padding: 0.5rem 0.6rem; font-size: max(0.92rem, 10px); letter-spacing: 0.16em; text-indent: 0.16em; }
+  .cy-menu .cy-nav,
+  .cy-menu-ex .cy-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 0.6rem;
+    margin-top: 0.3rem;
+  }
+  .cy-panel-title { margin: 0 0 0.7rem; padding-bottom: 0.6rem; font-size: max(1.5rem, 13px); letter-spacing: 0.24em; }
+  .cy-panel-note { margin: 0 0 0.6rem; font-size: max(0.8rem, 9.5px); letter-spacing: 0.06em; }
+  .cy-panel-sub { margin: 0.8rem 0 0.2rem; font-size: max(0.72rem, 9px); letter-spacing: 0.3em; }
+  .cy-row { gap: 0.8rem; padding: 0.5rem 0; }
+  .cy-row-key { min-width: 3.4rem; font-size: max(0.74rem, 9px); letter-spacing: 0.12em; }
+  .cy-row-label { font-size: max(0.95rem, 10px); letter-spacing: 0.1em; }
+  .cy-row-sub { display: none; }
+  .cy-set-label { font-size: max(0.86rem, 10px); }
+  .cy-seg-btn { padding: 0.4rem 0.7rem; font-size: max(0.82rem, 10px); }
+  .cy-codex-row,
+  .cy-know-row { padding: 0.5rem 0; }
+  .cy-codex-name,
+  .cy-know-row-name { font-size: max(1.05rem, 11px); letter-spacing: 0.12em; }
+  .cy-codex-text,
+  .cy-know-row-text,
+  .cy-know-row-tie { font-size: max(0.86rem, 9.5px); line-height: 1.5; }
+  .cy-know-row-facts { font-size: max(0.78rem, 9px); line-height: 1.5; }
+  .cy-relic-kind { font-size: max(0.72rem, 9px); }
+  .cy-relic-name { margin: 0 0 0.6rem; font-size: max(1.6rem, 14px); }
+  .cy-relic-text { font-size: max(0.9rem, 10px); line-height: 1.6; }
+  .cy-card-num { font-size: max(0.76rem, 9px); }
+  .cy-card-title { padding: 0.6rem 1.4rem; font-size: clamp(15px, 4.8vw, 3.2rem); }
+  .cy-card-sum { margin: 0.7rem 0 0; font-size: max(0.92rem, 10px); line-height: 1.6; }
+  .cy-choice-prompt { font-size: max(0.76rem, 9px); }
+  .cy-opt { padding: 0.6rem 0; }
+  .cy-opt-label { font-size: max(1.05rem, 11px); }
+  .cy-roam-label { font-size: max(0.7rem, 9px); }
+  .cy-roam-btn { padding: 0.4rem 0.6rem; font-size: max(0.86rem, 10px); }
+}
+
+/* ---------- 全屏：手机竖屏 ---------- */
+@media (orientation: portrait) {
+  .cy-hud-left { top: max(env(safe-area-inset-top), 54px); left: 4.6rem; bottom: auto; }
+  .cy-hud-right { top: max(env(safe-area-inset-top), 54px); right: 1rem; bottom: auto; text-align: right; }
+  .cy-hud-prompt,
+  .cy-hud-flash {
+    left: 4.6rem;
+    transform: none;
+    text-align: left;
+    white-space: normal;
+    bottom: auto;
+  }
+  .cy-hud-prompt { top: calc(max(env(safe-area-inset-top), 54px) + 4.7rem); }
+  .cy-hud-flash { top: calc(max(env(safe-area-inset-top), 54px) + 6.2rem); }
+  .cy-hud-hint { display: none; }
+  /* 提示与知识卡共用状态栏下面的同一个槽位（界面层保证互斥） */
+  .cy-toast { padding-top: calc(max(env(safe-area-inset-top), 54px) + 8rem); }
+  .cy-know {
+    justify-content: center;
+    align-items: flex-start;
+    padding: calc(max(env(safe-area-inset-top), 54px) + 8rem) 1rem 0;
+  }
+  .cy-know-inner { width: min(22rem, 86vw); }
+  .cy-know-fact:nth-child(n + 4) { display: none; }
+  .cy-know-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .cy-know-tie {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .cy-tmenu { top: max(env(safe-area-inset-top), 54px); left: 0.8rem; }
+  .cy-stick {
+    left: 1rem;
+    bottom: calc(max(env(safe-area-inset-bottom), 12px) + 0.6rem);
+    width: clamp(96px, 26vw, 150px);
+  }
+  .cy-tbtns {
+    right: 1rem;
+    bottom: calc(max(env(safe-area-inset-bottom), 12px) + 0.6rem);
+  }
+  .cy-tbtn {
+    min-width: clamp(56px, 15vw, 76px);
+    min-height: clamp(56px, 15vw, 76px);
+    font-size: max(0.8rem, 13px);
+  }
+  .cy-caption { left: 4.6rem; top: calc(max(env(safe-area-inset-top), 54px) + 0.6rem); }
+  .cy-card { padding-top: calc(max(env(safe-area-inset-top), 54px) + 4vh); }
+  .cy-choice-inner { margin-bottom: calc(max(env(safe-area-inset-bottom), 12px) + 5rem); }
+  .cy-hint { display: none; }
 }
 
 </style>
@@ -1264,7 +1538,10 @@ body.cy-explore { --bar: 0px; }
     if (!navigator.gpu) {
       throw new Error('此浏览器不支持 WebGPU');
     }
-    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    // 只退一步：个别环境对 powerPreference 敏感，高性能拿不到就按默认再要一次。
+    // 兼容模式与软件适配器实测跑不动这套渲染（661 条校验错误 / 设备丢失），宁可不启动也不要黑屏。
+    let adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    if (!adapter) adapter = await navigator.gpu.requestAdapter();
     if (!adapter) {
       throw new Error('未能获取到 GPU 适配器');
     }
@@ -1600,7 +1877,9 @@ body.cy-explore { --bar: 0px; }
   /** 画布尺寸（设备像素），返回是否发生变化 */
   GPU.resizeCanvas = (maxPixels) => {
     const canvas = GPU.canvas;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // 小画布（AI Tab 的 16:9 卡片）放宽到 3 倍像素比，截图与高分屏上都更锐
+    const dprCap = canvas.clientWidth < 480 ? 3 : 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
     let w = Math.max(2, Math.floor(canvas.clientWidth * dpr));
     let h = Math.max(2, Math.floor(canvas.clientHeight * dpr));
     const cap = maxPixels || 3840 * 2160;
@@ -11198,6 +11477,9 @@ fn fsComposite(in: FSOut) -> @location(0) vec4f {
 
   const keys = new Set();
   const look = { dx: 0, dy: 0 };
+  // 触摸层的虚拟输入：摇杆 x（右为正）/ y（前为正）与加速开关；键盘与鼠标路径不受影响
+  const pad = { x: 0, y: 0, boost: false, on: false };
+  const looks = new Map(); // pointerId → 上一次的手指坐标，拖屏转向用 clientX/Y 差值
 
   const ex = {
     active: false,
@@ -11431,6 +11713,13 @@ fn fsComposite(in: FSOut) -> @location(0) vec4f {
     }
   }
 
+  /** 竖屏时横向视场会窄到只剩一条缝：按画布宽高比放大纵向 fov */
+  function fovScale() {
+    const c = CY.gpu.canvas;
+    const asp = c.clientWidth / Math.max(1, c.clientHeight);
+    return asp < 1 ? clamp(0.72 / asp, 1, 1.55) : 1;
+  }
+
   function updateOrbit(dt, bodies) {
     const s = ex.ship;
     if (ex.warp) {
@@ -11440,12 +11729,13 @@ fn fsComposite(in: FSOut) -> @location(0) vec4f {
         s.yaw -= look.dx * SENS;
         s.pitch = clamp(s.pitch - look.dy * SENS, -1.45, 1.45);
       }
+      if (pad.on && pad.x) s.yaw -= pad.x * 1.5 * dt; // 摇杆横向 = 持续转向
       // 绕前进轴正向旋转 = 向右滚（左手边抬起），所以 E 是右滚、Q 是左滚
       const rollIn = (keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0);
       if (rollIn) s.roll += rollIn * 1.4 * dt;
       else s.roll *= Math.exp(-dt * 1.6);
       const b = shipBasis(s);
-      const boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
+      const boost = keys.has('ShiftLeft') || keys.has('ShiftRight') || pad.boost;
       const sp = GEARS[s.gear] * (boost ? BOOST : 1);
       let want = [0, 0, 0];
       if (keys.has('KeyW')) want = v3.add(want, b.fwd);
@@ -11454,6 +11744,7 @@ fn fsComposite(in: FSOut) -> @location(0) vec4f {
       if (keys.has('KeyA')) want = v3.sub(want, b.right);
       if (keys.has('Space')) want = v3.add(want, b.up);
       if (keys.has('KeyX')) want = v3.sub(want, b.up);
+      if (pad.on && pad.y) want = v3.add(want, v3.scale(b.fwd, pad.y)); // 摇杆纵向 = 沿机头前进/后退
       if (v3.len(want) > 1) want = v3.norm(want);
       want = v3.scale(want, sp);
       s.vel = v3.lerp(s.vel, want, 1 - Math.exp(-dt * 3.2));
@@ -11473,7 +11764,7 @@ fn fsComposite(in: FSOut) -> @location(0) vec4f {
       ex.pose.pos = v3.lerp(ex.pose.pos, want, 1 - Math.exp(-dt * 10));
     }
     ex.pose.target = v3.add(s.pos, v3.scale(b.fwd, 0.4));
-    ex.pose.fov = (ex.warp ? 58 + 22 * Math.sin(Math.PI * CY.sat(ex.warp.t / ex.warp.dur)) : 58) * CY.deg;
+    ex.pose.fov = (ex.warp ? 58 + 22 * Math.sin(Math.PI * CY.sat(ex.warp.t / ex.warp.dur)) : 58) * CY.deg * fovScale();
     ex.pose.roll = 0;
     ex.pose.up = ex.firstPerson ? b.up : v3.norm(v3.lerp([0, 1, 0], b.up, 0.6));
   }
@@ -11484,9 +11775,10 @@ fn fsComposite(in: FSOut) -> @location(0) vec4f {
     const r = ex.rover;
     ex.camYaw -= look.dx * SENS;
     ex.camPitch = clamp(ex.camPitch + look.dy * SENS, -0.05, 1.2);
-    const f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
+    if (pad.on && pad.x) ex.camYaw -= pad.x * 1.6 * dt; // 摇杆横向 = 转向，车头自动跟上
+    const f = clamp((keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0) + (pad.on ? pad.y : 0), -1, 1);
     const t = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
-    const boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const boost = keys.has('ShiftLeft') || keys.has('ShiftRight') || pad.boost;
     const cy = ex.camYaw;
     // 相机朝 (sin, cos)，屏幕右侧是 (-cos, sin)
     let dx = Math.sin(cy) * f - Math.cos(cy) * t;
@@ -11537,7 +11829,7 @@ fn fsComposite(in: FSOut) -> @location(0) vec4f {
       ex.pose.pos = v3.lerp(ex.pose.pos, want, 1 - Math.exp(-dt * 9));
     }
     ex.pose.target = ex.firstPerson ? [r.pos[0] + fx * 4, r.pos[1] + 0.3, r.pos[2] + fz * 4] : [r.pos[0] + fx * 1.5, r.pos[1] + 0.35, r.pos[2] + fz * 1.5];
-    ex.pose.fov = 60 * CY.deg;
+    ex.pose.fov = 60 * CY.deg * fovScale();
     ex.pose.roll = 0;
     ex.pose.up = null;
     // 地表事件（冰震、风暴、耀斑）会让镜头跟着抖
@@ -11631,10 +11923,12 @@ fn fsComposite(in: FSOut) -> @location(0) vec4f {
     h.mode = ex.mode;
     h.era = world.progress.era;
     h.eraName = world.eras[h.era].name;
-    h.boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    h.boost = keys.has('ShiftLeft') || keys.has('ShiftRight') || pad.boost;
     h.gear = ex.ship.gear;
     h.gearName = GEAR_NAMES[h.gear];
     h.prompt = '';
+    h.canLand = false; // 触摸层用它决定「降落/起飞」按钮是否可用
+    h.canCollect = false; // 「收集」按钮
     h.bodyName = '';
     if (ex.mode === 'orbit') {
       h.speed = v3.len(ex.ship.vel);
@@ -11658,13 +11952,17 @@ fn fsComposite(in: FSOut) -> @location(0) vec4f {
       h.target = (best && bodies[best].name) || '';
       h.dist = Math.max(0, bd);
       h.alt = bd;
-      if (land) h.prompt = 'F 降落 · ' + profiles[land].name;
+      if (land) {
+        h.prompt = 'F 降落 · ' + profiles[land].name;
+        h.canLand = true;
+      }
     } else {
       const prof = profiles[ex.body] || profiles.planet;
       h.bodyName = prof ? prof.name : '';
       h.speed = Math.abs(ex.rover.speed);
       h.alt = ex.rover.pos[1];
       h.prompt = 'F 起飞';
+      h.canLand = true;
       h.target = '';
       h.dist = 0;
       // 导航目标：优先指向最近的未发现点，全部发现之后指向最近的地表事件，再没有就退回最近的塔
@@ -11718,7 +12016,10 @@ fn fsComposite(in: FSOut) -> @location(0) vec4f {
   function finishHud(bodies, h) {
     const rel = findRelic(bodies);
     ex.relic = rel;
-    if (rel) h.prompt = 'E 收集 · ' + rel.name;
+    if (rel) {
+      h.prompt = 'E 收集 · ' + rel.name;
+      h.canCollect = true;
+    }
     if (h.flashT > 0) {
       h.flashT -= 1 / 60;
       if (h.flashT <= 0) h.flash = '';
@@ -11735,9 +12036,16 @@ fn fsComposite(in: FSOut) -> @location(0) vec4f {
     window.addEventListener('blur', () => keys.clear());
     canvas.addEventListener('pointerdown', (e) => {
       if (!ex.active || ex.paused) return;
+      looks.set(e.pointerId, { x: e.clientX, y: e.clientY });
       ex.input.dragging = true;
       ex.input.id = e.pointerId;
-      if (canvas.requestPointerLock && document.pointerLockElement !== canvas) {
+      try {
+        canvas.setPointerCapture(e.pointerId); // 手指滑出画布也继续跟手
+      } catch (err) {
+        /* 合成事件没有可捕获的指针 */
+      }
+      // 只有鼠标才请求指针锁定：触摸设备上锁定要么失败要么吞掉光标
+      if (e.pointerType === 'mouse' && canvas.requestPointerLock && document.pointerLockElement !== canvas) {
         try {
           const p = canvas.requestPointerLock();
           if (p && p.catch) p.catch(() => {});
@@ -11748,16 +12056,26 @@ fn fsComposite(in: FSOut) -> @location(0) vec4f {
     });
     canvas.addEventListener('pointermove', (e) => {
       if (!ex.active || ex.paused) return;
-      if (document.pointerLockElement === canvas || (ex.input.dragging && e.pointerId === ex.input.id)) {
+      if (document.pointerLockElement === canvas) {
         look.dx += e.movementX || 0;
         look.dy += e.movementY || 0;
+        return;
       }
+      // 触摸与拖拽：用 clientX/Y 差值。movementX 在触摸事件里常为 0，多指还会串台
+      const p = looks.get(e.pointerId);
+      if (!p) return;
+      look.dx += e.clientX - p.x;
+      look.dy += e.clientY - p.y;
+      p.x = e.clientX;
+      p.y = e.clientY;
     });
-    const end = () => {
-      ex.input.dragging = false;
+    const end = (e) => {
+      looks.delete(e.pointerId);
+      ex.input.dragging = looks.size > 0;
     };
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('lostpointercapture', end);
     canvas.addEventListener(
       'wheel',
       (e) => {
@@ -11828,7 +12146,14 @@ fn fsComposite(in: FSOut) -> @location(0) vec4f {
 
   ex.setPaused = (flag) => {
     ex.paused = !!flag;
-    if (ex.paused) keys.clear();
+    if (ex.paused) {
+      keys.clear();
+      pad.x = 0;
+      pad.y = 0;
+      pad.on = false;
+      pad.boost = false;
+      looks.clear();
+    }
   };
 
   ex.toggleView = () => {
@@ -11837,6 +12162,34 @@ fn fsComposite(in: FSOut) -> @location(0) vec4f {
   };
 
   ex.flash = flash; // 地表事件用它提示玩家
+
+  // ---------- 触摸层的虚拟输入 ----------
+  /** 摇杆：x 右为正、y 前为正，范围 −1..1；on 为假时归零 */
+  ex.setStick = (x, y, on) => {
+    pad.x = clamp(Number(x) || 0, -1, 1);
+    pad.y = clamp(Number(y) || 0, -1, 1);
+    pad.on = !!on;
+  };
+
+  ex.setBoost = (v) => {
+    pad.boost = !!v;
+  };
+
+  /** 屏幕按钮：land 降落/起飞 · collect 收集 · view 视角 · gear 换挡（arg 为步进） */
+  ex.act = (name, arg) => {
+    if (!ex.active || ex.paused || ex.transit) return false;
+    if (name === 'land') return ex.mode === 'orbit' ? ex.land() : ex.takeOff();
+    if (name === 'collect') return tryCollect();
+    if (name === 'view') {
+      ex.toggleView();
+      return true;
+    }
+    if (name === 'gear') {
+      ex.ship.gear = clamp(ex.ship.gear + (arg || 1), 0, GEARS.length - 1);
+      return true;
+    }
+    return false;
+  };
 
   /** 切换纪元：天体位置会瞬移，用淡入淡出包住，并把飞船重新摆回母星附近 */
   ex.setEra = (i) => {
@@ -12624,6 +12977,7 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
   let pending = null; // 等待界面允许时再弹出的主体
   let lastBeatId = null;
   let subject = null; // 剧情当前节拍的主体
+  let exploreAt = -1; // 进入探索的时间戳：前 6 秒不自动弹
   let gate = null; // 由界面层提供：章节卡、抉择或面板打开时返回 false
 
   /** 剧情节拍的主体：frame 第一段不是地球就用它，否则用第二段；地表拍没有 frame，就是地球 */
@@ -12695,12 +13049,15 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
     if (current !== null) return hide();
     const screen = CY.ui && CY.ui.screen;
     const ex = CY.explore;
+    let id = null;
     if (screen === 'explore' && ex && ex.active) {
       const bodies = CY.shared.bodies;
-      show(ex.mode === 'surface' ? ex.body : exploreSubject(bodies) || nearestBody(bodies));
+      id = ex.mode === 'surface' ? ex.body : exploreSubject(bodies) || nearestBody(bodies);
     } else if (screen === 'play') {
-      show(subject || 'planet');
+      id = subject || 'planet';
     }
+    // 手动看过就算看过：不记进 seen 的话，关掉或 18 秒超时后下一帧又会被自动弹回来
+    if (show(id)) seen.add(id);
   }
 
   /** 每帧调用：算出当前主体，必要时自动弹出 */
@@ -12711,6 +13068,9 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
     let sub = null;
     if (screen === 'explore' && ex && ex.active) {
       if (ex.transit || ex.warp) return hide(); // 转场白场里不留字
+      // 刚进探索时不抢着弹：开局飞船就在空间站旁，卡片首屏应该先让人看到画面与操控
+      if (exploreAt < 0) exploreAt = performance.now();
+      if (performance.now() - exploreAt < 6000) return;
       sub = exploreSubject(CY.shared.bodies);
     } else if (screen === 'play' && story) {
       const beat = story.getBeat();
@@ -12722,6 +13082,7 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
       }
       sub = subject;
     } else {
+      exploreAt = -1;
       return hide();
     }
     // 主体换成了别的天体：旧卡片立刻收掉，免得人在土星旁边还挂着木星的解说
@@ -12793,6 +13154,10 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
   let toastT = -1;
   let knowT = -1; // 知识卡计时，负数表示已隐藏
   let relicOpen = false;
+  let stickId = -1; // 正在拖摇杆的指针
+  let stickCx = 0;
+  let stickCy = 0;
+  let boostOn = false;
   const hudText = new Map(); // 节点 → 上次写入的文本，避免每帧重排
 
   const L = {}; // 各层根节点
@@ -12835,6 +13200,33 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
       onClick();
     });
     return b;
+  }
+
+  /** 屏幕按钮：与文字按钮同一套手势唤醒与音效 */
+  function tbtn(label, onClick) {
+    return button('cy-tbtn', label, onClick);
+  }
+
+  /** 摇杆：位移按底座宽度的 0.36 归一化，y 轴向上为前进 */
+  function stickMove(e) {
+    if (e.pointerId !== stickId) return;
+    const R0 = L.stick.clientWidth * 0.36 || 1;
+    let dx = e.clientX - stickCx;
+    let dy = e.clientY - stickCy;
+    const l = Math.hypot(dx, dy);
+    if (l > R0) {
+      dx *= R0 / l;
+      dy *= R0 / l;
+    }
+    L.knob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+    call(CY.explore, 'setStick', dx / R0, -dy / R0, true);
+  }
+
+  function stickEnd(e) {
+    if (e.pointerId !== stickId) return;
+    stickId = -1;
+    L.knob.style.transform = '';
+    call(CY.explore, 'setStick', 0, 0, false);
   }
 
   // ---------- 结构 ----------
@@ -13015,6 +13407,42 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
     L.hudHint = el('p', 'cy-hud-hint', EXPLORE_HINT);
     L.hud.append(hudLeft, hudRight, L.hudPrompt, L.hudFlash, L.hudHint);
 
+    // 触摸层：摇杆 + 屏幕按钮 + 菜单键（触摸端没有 Esc/M/C/K/N 这些键）
+    L.touch = el('div', 'cy-layer cy-touch');
+    L.tmenu = tbtn('☰', () => openOverlay('menu'));
+    L.tmenu.classList.add('cy-tmenu');
+    L.tmenu.setAttribute('aria-label', '菜单');
+    L.tpad = el('div', 'cy-tpad');
+    L.stick = el('div', 'cy-stick');
+    L.knob = el('div', 'cy-stick-knob');
+    L.stick.appendChild(L.knob);
+    L.tbtns = el('div', 'cy-tbtns');
+    L.tLand = tbtn('降落', () => call(CY.explore, 'act', 'land'));
+    L.tCollect = tbtn('收集', () => call(CY.explore, 'act', 'collect'));
+    L.tBoost = tbtn('加速', () => {
+      boostOn = !boostOn;
+      call(CY.explore, 'setBoost', boostOn);
+    });
+    L.tGear = tbtn('巡航', () => call(CY.explore, 'act', 'gear', CY.explore && CY.explore.ship.gear >= 3 ? -3 : 1));
+    L.tbtns.append(L.tLand, L.tCollect, L.tBoost, L.tGear);
+    L.tpad.append(L.stick, L.tbtns);
+    L.touch.append(L.tmenu, L.tpad);
+    L.stick.addEventListener('pointerdown', (e) => {
+      gesture();
+      stickId = e.pointerId;
+      const r = L.stick.getBoundingClientRect();
+      stickCx = r.left + r.width / 2;
+      stickCy = r.top + r.height / 2;
+      try {
+        L.stick.setPointerCapture(stickId);
+      } catch (err) {
+        /* 合成事件没有可捕获的指针 */
+      }
+      stickMove(e);
+    });
+    L.stick.addEventListener('pointermove', stickMove);
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) L.stick.addEventListener(n, stickEnd);
+
     // 发现提示
     L.toast = el('div', 'cy-layer cy-toast');
     L.toastKind = el('p', 'cy-toast-kind');
@@ -13053,7 +13481,6 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
     mx.appendChild(button('cy-btn', '知识', () => openOverlay('know')));
     mx.appendChild(button('cy-btn', '剧情', openMap));
     mx.appendChild(button('cy-btn', '设置', openSettings));
-    mx.appendChild(button('cy-btn', '返回标题', () => setScreen('title')));
     menuEx.inner.appendChild(mx);
 
     // 星图
@@ -13093,7 +13520,7 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
     knowFoot.appendChild(button('cy-btn', '返回', closeOverlay));
     know.inner.appendChild(knowFoot);
 
-    root.append(L.load, L.title, L.card, L.caption, L.sub, L.choice, L.roam, L.hint, L.hud, L.toast, L.know, L.relic, L.map, L.settings, L.menu, L.menuEx, L.starmap, L.codex, L.knowList, L.ending);
+    root.append(L.load, L.title, L.card, L.caption, L.sub, L.choice, L.roam, L.hint, L.hud, L.touch, L.toast, L.know, L.relic, L.map, L.settings, L.menu, L.menuEx, L.starmap, L.codex, L.knowList, L.ending);
 
     if (loadingText !== null) {
       L.loadText.textContent = loadingText;
@@ -13142,6 +13569,9 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
     show(L.hint, screen === 'play' && overlay === null);
     show(L.caption, screen === 'play' && overlay === null && !choiceUp);
     show(L.hud, screen === 'explore');
+    // 触摸层：面板或遗物卡打开时收掉（探索此时已暂停）；剧情画面只留菜单键
+    show(L.touch, overlay === null && !relicOpen && (screen === 'explore' || screen === 'play'));
+    show(L.tpad, screen === 'explore');
     show(L.relic, relicOpen && screen === 'explore');
     L.btnContinue.hidden = !story.state.beatId;
     if (overlay === 'map') fillMap();
@@ -13151,7 +13581,7 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
     if (overlay === 'know') fillKnow();
     if (overlay !== 'codex' && overlay !== 'starmap') show(L.toast, false);
     // 面板打开时把知识卡也收掉，别透过暗幕还看得见；计时在面板期间是暂停的
-    show(L.know, overlay === null && knowT >= 0);
+    syncKnow();
     syncRoam();
     syncCard();
     document.body.classList.toggle('cy-explore', screen === 'explore');
@@ -13377,6 +13807,12 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
     L.toastText.textContent = text || '';
     toastT = 0;
     show(L.toast, true);
+    syncKnow();
+  }
+
+  /** 提示与知识卡共用同一个槽位：提示优先（只活 5 秒），知识卡等它收掉再显示 */
+  function syncKnow() {
+    show(L.know, knowT >= 0 && overlay === null && toastT < 0);
   }
 
   /** 知识解说卡：标题 + 数据行 + 解说 + 与剧情的呼应 */
@@ -13405,6 +13841,15 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
     setText(L.hudDist, h.target ? '距离 ' + (h.dist < 10 ? h.dist.toFixed(2) : h.dist.toFixed(0)) : '');
     setText(L.hudPrompt, h.prompt);
     setText(L.hudFlash, h.flash);
+    // 屏幕按钮：标签与可用状态跟着 HUD 数据走
+    if (L.tLand) {
+      setText(L.tLand, h.mode === 'surface' ? '起飞' : '降落');
+      L.tLand.classList.toggle('cy-off', !h.canLand);
+      L.tCollect.classList.toggle('cy-off', !h.canCollect);
+      boostOn = !!h.boost; // 暂停会把加速清掉，按钮状态要跟着实际值走
+      L.tBoost.classList.toggle('cy-on', boostOn);
+      setText(L.tGear, h.gearName || '巡航');
+    }
   }
 
   function fillStarmap() {
@@ -13631,11 +14076,11 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
       CY.knowledge.on('show', (e) => {
         fillKnowCard(e);
         knowT = 0;
-        show(L.know, true);
+        syncKnow();
       });
       CY.knowledge.on('hide', () => {
         knowT = -1;
-        show(L.know, false);
+        syncKnow();
       });
       // 章节卡与抉择会占住画面上半部，自动弹出要等它们收掉
       CY.knowledge.setGate(() => overlay === null && (screen !== 'play' || (cardT < 0 && !choiceUp)));
@@ -13658,6 +14103,7 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
       if (toastT >= TOAST_TIME) {
         toastT = -1;
         show(L.toast, false);
+        syncKnow();
       }
     }
     // 知识解说：每帧推进主体判定；面板打开时不计时，免得卡片在面板后面偷偷跑完
@@ -13796,7 +14242,9 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
       }
     }
     if (p.freeze) state.frozen = true;
-    if (p.mode === 'explore' && CY.ui && CY.ui.setScreen) CY.ui.setScreen('explore');
+    // 默认直接进自由探索：AI Tab 的卡片首屏不能有封面页。?beat= 仍然优先（回归脚本靠它），
+    // ?mode=title 保留标题页（cy-play 等回归靠它）
+    if (!p.beat && p.mode !== 'title' && CY.ui && CY.ui.setScreen) CY.ui.setScreen('explore');
     if (p.ui === '0') {
       const ui = document.getElementById('ui');
       if (ui) ui.style.display = 'none';
@@ -14159,17 +14607,43 @@ fn fsEvent(in: EventOut) -> @location(0) vec4f {
     }
   }
 
+  /** WebGPU 起不来时把原因和下一步说清楚：三种情况给三种说法 */
+  function gpuDiagnosis(e) {
+    const msg = e && e.message ? e.message : String(e);
+    const env =
+      '安全上下文 ' +
+      (window.isSecureContext ? '是' : '否') +
+      ' · navigator.gpu ' +
+      (navigator.gpu ? '有' : '无') +
+      (window.self !== window.top ? ' · 被 iframe 包着' : '') +
+      ' · ' +
+      navigator.userAgent;
+    if (!window.isSecureContext) {
+      return {
+        detail: msg + '\n' + env,
+        hint: '这个页面不是安全上下文，浏览器不会给出 WebGPU。请直接打开 index.html；预览页要用本地服务打开（python3 preview.py 长夜.zip --serve），不要双击预览页。',
+      };
+    }
+    if (!navigator.gpu) {
+      return {
+        detail: msg + '\n' + env,
+        hint: '浏览器没有提供 WebGPU 接口。请换用 Chrome / Edge 113 以上或 Safari 18 以上，并确认已开启硬件加速。',
+      };
+    }
+    return {
+      detail: msg + '\n' + env,
+      hint: '浏览器有 WebGPU 接口，但拿不到可用的显卡适配器。请确认浏览器已开启硬件加速，或换用较新的 Chrome / Edge。',
+    };
+  }
+
   async function boot() {
     const canvas = document.getElementById('stage');
     if (CY.ui && CY.ui.setLoading) CY.ui.setLoading('正在唤醒图形设备');
     try {
       await CY.gpu.init(canvas);
     } catch (e) {
-      CY.fatal(
-        '无法启动 WebGPU',
-        e && e.message ? e.message : String(e),
-        '请使用较新的 Chrome 或 Edge（113 以上）以及 Safari 18 以上，并确认浏览器已开启硬件加速。'
-      );
+      const d = gpuDiagnosis(e);
+      CY.fatal('无法启动 WebGPU', d.detail, d.hint);
       if (CY.ui && CY.ui.setLoading) CY.ui.setLoading(null);
       return;
     }
